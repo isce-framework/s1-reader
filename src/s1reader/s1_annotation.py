@@ -537,14 +537,12 @@ class AuxCal(AnnotationBase):
                         "count"
                     ]
                 )
-                arr_eap_val = np.array(
-                    [
-                        float(token_val)
-                        for token_val in calibration_params.find(
-                            "elevationAntennaPattern/values"
-                        ).text.split()
-                    ]
-                )
+                arr_eap_val = np.array([
+                    float(token_val)
+                    for token_val in calibration_params.find(
+                        "elevationAntennaPattern/values"
+                    ).text.split()
+                ])
 
                 if n_val == len(arr_eap_val):
                     # Provided in real numbers: In case of AUX_CAL for old IPFs.
@@ -566,28 +564,24 @@ class AuxCal(AnnotationBase):
                         "azimuthAntennaPattern/azimuthAngleIncrement"
                     ).text
                 )
-                cls.azimuth_antenna_pattern = np.array(
-                    [
-                        float(token_val)
-                        for token_val in calibration_params.find(
-                            "azimuthAntennaPattern/values"
-                        ).text.split()
-                    ]
-                )
+                cls.azimuth_antenna_pattern = np.array([
+                    float(token_val)
+                    for token_val in calibration_params.find(
+                        "azimuthAntennaPattern/values"
+                    ).text.split()
+                ])
 
                 cls.azimuth_antenna_element_pattern_increment = float(
                     calibration_params.find(
                         "azimuthAntennaElementPattern/azimuthAngleIncrement"
                     ).text
                 )
-                cls.azimuth_antenna_element_pattern = np.array(
-                    [
-                        float(token_val)
-                        for token_val in calibration_params.find(
-                            "azimuthAntennaElementPattern/values"
-                        ).text.split()
-                    ]
-                )
+                cls.azimuth_antenna_element_pattern = np.array([
+                    float(token_val)
+                    for token_val in calibration_params.find(
+                        "azimuthAntennaElementPattern/values"
+                    ).text.split()
+                ])
 
                 cls.absolute_calibration_constant = float(
                     calibration_params.find("absoluteCalibrationConstant").text
@@ -1226,13 +1220,13 @@ class BurstExtendedCoeffs:
         """
 
         # Extract polynomial info for azimuth FM rate
-        (fm_rate_aztime_burst_vec, fm_rate_coeff_burst_arr, fm_rate_tau0_burst_vec) = (
+        fm_rate_aztime_burst_vec, fm_rate_coeff_burst_arr, fm_rate_tau0_burst_vec = (
             cls.extract_polynomial_sequence(
                 az_fm_rate_list, sensing_start, sensing_end, handle_out_of_range=True
             )
         )
 
-        (dc_aztime_burst_vec, dc_coeff_burst_arr, dc_tau0_burst_vec) = (
+        dc_aztime_burst_vec, dc_coeff_burst_arr, dc_tau0_burst_vec = (
             cls.extract_polynomial_sequence(
                 doppler_centroid_list,
                 sensing_start,
