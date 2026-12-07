@@ -141,24 +141,20 @@ def get_eta_correction_from_slc_burst(
         fig.tight_layout()
 
         # figure 2 - ETA & SLC grids [for comparison/checking]
-        eta_box = np.asarray(
-            [
-                (eta_rg_ax[0], eta_az_ax[0]),
-                (eta_rg_ax[0], eta_az_ax[-1]),
-                (eta_rg_ax[-1], eta_az_ax[-1]),
-                (eta_rg_ax[-1], eta_az_ax[0]),
-                (eta_rg_ax[0], eta_az_ax[0]),
-            ]
-        )
-        slc_box = np.asarray(
-            [
-                (slc_rg_ax[0], slc_az_ax[0]),
-                (slc_rg_ax[0], slc_az_ax[-1]),
-                (slc_rg_ax[-1], slc_az_ax[-1]),
-                (slc_rg_ax[-1], slc_az_ax[0]),
-                (slc_rg_ax[0], slc_az_ax[0]),
-            ]
-        )
+        eta_box = np.asarray([
+            (eta_rg_ax[0], eta_az_ax[0]),
+            (eta_rg_ax[0], eta_az_ax[-1]),
+            (eta_rg_ax[-1], eta_az_ax[-1]),
+            (eta_rg_ax[-1], eta_az_ax[0]),
+            (eta_rg_ax[0], eta_az_ax[0]),
+        ])
+        slc_box = np.asarray([
+            (slc_rg_ax[0], slc_az_ax[0]),
+            (slc_rg_ax[0], slc_az_ax[-1]),
+            (slc_rg_ax[-1], slc_az_ax[-1]),
+            (slc_rg_ax[-1], slc_az_ax[0]),
+            (slc_rg_ax[0], slc_az_ax[0]),
+        ])
 
         fig, ax = plt.subplots(figsize=[12, 3])
         ax.plot(eta_box[:, 0] * 1e3, eta_box[:, 1], "C0", label="ETA")
