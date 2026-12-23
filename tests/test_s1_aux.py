@@ -284,3 +284,87 @@ def test_wave_mode_types_are_searchable(product_type):
     session = FakeSession(pages={api_key(product_type=product_type): page([entry])})
     records = s1_aux.search_aux(product_type, session=session)
     assert [r.file_name for r in records] == [f"{name}.SAFE.zip"]
+
+
+def at_key(time, **params):
+    return api_key(
+        product_type="AUX_INS",
+        sentinel1__mission="S1D",
+        adf__active="true",
+        validity_start__lte=time,
+        adf__stop_time__gt=time,
+        **params,
+    )
+
+
+@pytest.mark.parametrize(
+    "text,time",
+    [
+        ("2026-06-15", "2026-06-15T00:00:00"),
+        ("2026-06-15T12:30:00Z", "2026-06-15T12:30:00"),
+        ("2026-06-15T12:30:00+02:00", "2026-06-15T10:30:00"),
+    ],
+)
+def test_cli_at_asks_for_the_generation_in_force_then(tmp_path, capsys, text, time):
+    # two configurations are in force; the newest validity start wins
+    session = FakeSession(
+        pages={at_key(time): page(S1D_INS[1:])},
+        files={e["remote_url"]: BODY for e in S1D_INS},
+    )
+    argv = ["--type", "AUX_INS", "--platform", "S1D", "--at", text]
+    s1_aux.main(argv + ["-o", str(tmp_path)], session=session)
+    paths = capsys.readouterr().out.split()
+    assert [pathlib.Path(p).name for p in paths] == [
+        "S1D_AUX_INS_V20260319T000000_G20260603T113743.SAFE.zip"
+    ]
+
+
+def test_cli_at_picks_relative_to_that_time_not_now(tmp_path, capsys):
+    entry = api_entry(
+        "S1D_AUX_INS_V20990101T000000_G20260101T000000",
+        "2099-01-01T00:00:00",
+        "2026-01-01T00:00:00",
+    )
+    session = FakeSession(
+        pages={at_key("2099-06-01T00:00:00"): page([entry])},
+        files={entry["remote_url"]: BODY},
+    )
+    argv = ["--type", "AUX_INS", "--platform", "S1D", "--at", "2099-06-01"]
+    s1_aux.main(argv + ["-o", str(tmp_path)], session=session)
+    assert len(capsys.readouterr().out.split()) == 1
+
+
+def test_cli_icid_selects_the_configuration(tmp_path, capsys):
+    key = at_key("2026-06-15T00:00:00", sentinel1__instr_conf_id=3)
+    session = FakeSession(
+        pages={key: page(S1D_INS[2:])},
+        files={e["remote_url"]: BODY for e in S1D_INS},
+    )
+    argv = ["--type", "AUX_INS", "--platform", "S1D", "--at", "2026-06-15"]
+    s1_aux.main(argv + ["--icid", "3", "-o", str(tmp_path)], session=session)
+    paths = capsys.readouterr().out.split()
+    assert [pathlib.Path(p).name for p in paths] == [
+        "S1D_AUX_INS_V20251104T000000_G20251029T104247.SAFE.zip"
+    ]
+
+
+def test_cli_at_with_nothing_in_force_fails(tmp_path):
+    session = FakeSession(pages={at_key("2020-01-01T00:00:00"): page([])})
+    argv = ["--type", "AUX_INS", "--platform", "S1D", "--at", "2020-01-01"]
+    with pytest.raises(ValueError, match="no AUX_INS for platform=S1D"):
+        s1_aux.main(argv + ["-o", str(tmp_path)], session=session)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--name", "X", "--at", "2026-06-15"],
+        ["--name", "X", "--icid", "5"],
+        ["--type", "AUX_INS", "--all", "--at", "2026-06-15"],
+        ["--type", "AUX_INS", "--at", "June"],
+    ],
+)
+def test_cli_rejects_bad_at_and_icid(argv):
+    with pytest.raises(SystemExit) as err:
+        s1_aux.main(argv, session=FakeSession())
+    assert err.value.code == 2

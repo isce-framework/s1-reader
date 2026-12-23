@@ -84,11 +84,21 @@ def _parse_api_time(text: str) -> datetime.datetime:
     )
 
 
+def _parse_utc(text: str) -> datetime.datetime:
+    """Parse an ISO 8601 date or time to naive UTC; no offset means UTC."""
+    time = datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if time.tzinfo is not None:
+        time = time.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return time
+
+
 def search_aux(
     product_type: str | None = None,
     platform: str | None = None,
     product_name: str | None = None,
     session: requests.Session | None = None,
+    at: datetime.datetime | None = None,
+    instr_conf_id: int | None = None,
 ) -> list[AuxRecord]:
     """List auxiliary product generations on SAR-MPC.
 
@@ -102,6 +112,13 @@ def search_aux(
         Exact product name (no `.SAFE`); returns at most one record.
     session : requests.Session, optional
         Session to use; a new one by default.
+    at : datetime.datetime, optional
+        Naive UTC time; only the active generations in force then, one per
+        instrument configuration. SAR-MPC revises these: they are the ones
+        recommended now for data of that time, not always the ones the IPF used.
+    instr_conf_id : int, optional
+        Instrument configuration ID, `instrumentConfigurationID` in a SAFE's
+        `manifest.safe`. AUX_ITC and AUX_SCF are listed under 0.
 
     Returns
     -------
@@ -120,6 +137,13 @@ def search_aux(
         params["sentinel1__mission"] = platform
     if product_name:
         params["product_name"] = product_name
+    if at is not None:
+        # The lookup documented at https://sar-mpc.eu/doc/api/
+        params["adf__active"] = "true"
+        params["validity_start__lte"] = at.isoformat()
+        params["adf__stop_time__gt"] = at.isoformat()
+    if instr_conf_id is not None:
+        params["sentinel1__instr_conf_id"] = instr_conf_id
 
     session = session or requests.Session()
     url = SAR_MPC_API
@@ -286,10 +310,31 @@ def get_cli_args(argv=None) -> argparse.Namespace:
         metavar="SAFE",
         help="SLC .zip/.SAFE whose manifest names the AUX_INS to fetch",
     )
+    parser.add_argument(
+        "--at",
+        type=_parse_utc,
+        metavar="TIME",
+        help=(
+            "With --type: the generation in force for data of this UTC date or "
+            "time, e.g. 2026-06-15 or 2026-06-15T12:00:00, instead of now"
+        ),
+    )
+    parser.add_argument(
+        "--icid",
+        type=int,
+        help=(
+            "With --type: only this instrument configuration ID "
+            "(instrumentConfigurationID in manifest.safe)"
+        ),
+    )
     parser.add_argument("-o", "--out-dir", default=".", help="Output directory")
     args = parser.parse_args(argv)
     if not (args.types or args.name or args.from_safe):
         parser.error("give --type, --name or --from-safe")
+    if not args.types and (args.at is not None or args.icid is not None):
+        parser.error("--at and --icid need --type")
+    if args.all and args.at is not None:
+        parser.error("--all and --at exclude each other")
     return args
 
 
@@ -316,8 +361,21 @@ def main(argv=None, session: requests.Session | None = None) -> None:
         records.extend(found)
     for product_type in args.types:
         for platform in args.platform or [None]:
-            found = search_aux(product_type, platform, session=session)
-            records.extend(found if args.all else latest_aux(found).values())
+            found = search_aux(
+                product_type,
+                platform,
+                session=session,
+                at=args.at,
+                instr_conf_id=args.icid,
+            )
+            if not args.all:
+                found = list(latest_aux(found, at=args.at).values())
+            if not found and (args.at is not None or args.icid is not None):
+                raise ValueError(
+                    f"SAR-MPC has no {product_type} for "
+                    f"platform={platform or 'any'}, at={args.at}, icid={args.icid}"
+                )
+            records.extend(found)
 
     for record in {r.product_name: r for r in records}.values():
         print(download_aux(record, args.out_dir, session=session))
