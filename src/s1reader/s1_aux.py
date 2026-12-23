@@ -25,7 +25,17 @@ import requests
 from s1reader.s1_reader import get_aux_ins_name
 
 SAR_MPC_API = "https://sar-mpc.eu/api/v1/"
-AUX_TYPES = ("AUX_CAL", "AUX_INS", "AUX_ITC", "AUX_PP1", "AUX_PP2", "AUX_SCF")
+# Every type listed at https://sar-mpc.eu/doc/api/. AUX_SCS files are 1-2 GB each.
+AUX_TYPES = (
+    "AUX_CAL",
+    "AUX_INS",
+    "AUX_ITC",
+    "AUX_ML2",
+    "AUX_PP1",
+    "AUX_PP2",
+    "AUX_SCF",
+    "AUX_SCS",
+)
 _TIMEOUT = 60
 _CHUNK = 1024 * 1024
 

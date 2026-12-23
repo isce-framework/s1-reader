@@ -273,3 +273,14 @@ def test_cli_help():
     with pytest.raises(SystemExit) as err:
         s1_aux.main(["--help"])
     assert err.value.code == 0
+
+
+@pytest.mark.parametrize("product_type", ["AUX_ML2", "AUX_SCS"])
+def test_wave_mode_types_are_searchable(product_type):
+    # SCS is common to all satellites, so its names start with "S1_"
+    name = f"S1__{product_type}_V20210622T130000_G20210621T100158"
+    entry = api_entry(name, "2021-06-22T13:00:00", "2021-06-21T10:01:58")
+    entry["product_type"] = product_type
+    session = FakeSession(pages={api_key(product_type=product_type): page([entry])})
+    records = s1_aux.search_aux(product_type, session=session)
+    assert [r.file_name for r in records] == [f"{name}.SAFE.zip"]
