@@ -12,6 +12,7 @@ import isce3
 import numpy as np
 from osgeo import gdal
 from scipy.interpolate import InterpolatedUnivariateSpline
+from shapely.geometry import MultiPolygon
 from s1reader import s1_annotation
 from .s1_burst_id import S1BurstId
 
@@ -248,7 +249,7 @@ class Sentinel1BurstSlc:
     platform_id: str  # S1{A,B,C}
     safe_filename: str  # SAFE file name
     center: tuple  # {center lon, center lat} in degrees
-    border: list  # list of lon, lat coordinate tuples (in degrees) representing burst border
+    border: list  # Polygons in lon/lat, split at the antimeridian
     orbit: isce3.core.Orbit
     orbit_direction: str
     abs_orbit_number: int  # Absolute orbit number
@@ -532,7 +533,7 @@ class Sentinel1BurstSlc:
             elif key == "burst_id":
                 val = str(val)
             elif key == "border":
-                val = self.border[0].wkt
+                val = val[0].wkt if len(val) == 1 else MultiPolygon(val).wkt
             elif key == "doppler":
                 temp = {}
 

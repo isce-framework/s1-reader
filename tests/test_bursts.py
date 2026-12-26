@@ -1,7 +1,10 @@
+from dataclasses import replace
 from datetime import timedelta
 
 import isce3
 import numpy as np
+from shapely import wkt
+from shapely.geometry import MultiPolygon, box
 
 
 def test_burst(bursts):
@@ -118,3 +121,14 @@ def test_as_isce3_radargrid_step_change(bursts):
     grid = burst.as_isce3_radargrid(az_step=az_step)
     assert grid.width == burst.width
     assert grid.length == burst.length // 2
+
+
+def test_as_dict_border(bursts):
+    burst = bursts[0]
+    assert burst.as_dict()["border"] == burst.border[0].wkt
+
+    # The reader splits bursts that cross the antimeridian.
+    parts = [box(179, 51, 180, 52), box(-180, 51, -178, 52)]
+    crossing = replace(burst, border=parts)
+    border = wkt.loads(crossing.as_dict()["border"])
+    assert border.equals(MultiPolygon(parts))
