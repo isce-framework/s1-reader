@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import datetime
 import tempfile
 from typing import Optional
+from xml.sax.saxutils import escape
 import warnings
 
 from packaging import version
@@ -417,12 +418,23 @@ class Sentinel1BurstSlc:
         fullwidth = gdal_obj.RasterXSize
         fulllength = gdal_obj.RasterYSize
 
+        # Keep relative inputs portable when the VRT is in another directory.
+        # Leave GDAL virtual paths such as /vsizip//... intact.
+        source = os.fspath(self.tiff_path)
+        relative = 0
+        if not os.path.isabs(source) and not source.startswith("/vsi"):
+            try:
+                source = os.path.relpath(source, os.path.dirname(out_path))
+                relative = 1
+            except ValueError:  # Different drives on Windows
+                source = os.path.abspath(source)
+
         # TODO maybe cleaner to write with ElementTree
         tmpl = f"""<VRTDataset rasterXSize="{outwidth}" rasterYSize="{outlength}">
     <VRTRasterBand dataType="CFloat32" band="1">
         <NoDataValue>0.0</NoDataValue>
         <SimpleSource>
-            <SourceFilename relativeToVRT="1">{self.tiff_path}</SourceFilename>
+            <SourceFilename relativeToVRT="{relative}">{escape(source)}</SourceFilename>
             <SourceBand>1</SourceBand>
             <SourceProperties RasterXSize="{fullwidth}" RasterYSize="{fulllength}" DataType="CInt16"/>
             <SrcRect xOff="{xoffset}" yOff="{yoffset}" xSize="{inwidth}" ySize="{inlength}"/>
