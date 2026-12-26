@@ -1332,7 +1332,7 @@ def _burst_from_zip(zip_path: str, id_str: str, orbit_path: str, flag_apply_eap:
         f_tiff = [
             f for f in z_file_list if "measurement" in f and id_str in f and "tiff" in f
         ]
-        f_tiff = f"/vsizip/{zip_path}/{f_tiff[0]}" if f_tiff else ""
+        f_tiff = f"/vsizip/{os.path.abspath(zip_path)}/{f_tiff[0]}" if f_tiff else ""
 
         bursts = burst_from_xml(
             f_annotation,
